@@ -73,15 +73,14 @@ def category_posts(request, category_slug):
 
 def profile(request, username):
     profile_user = get_object_or_404(User, username=username)
-    post_list = profile_user.posts.select_related(
-        'category', 'location'
-    ).annotate(comment_count=Count('comments')).order_by('-pub_date')
+    post_list = profile_user.posts
     if request.user != profile_user:
-        post_list = post_list.filter(
-            is_published=True,
-            pub_date__lte=now(),
-            category__is_published=True,
-        )
+        post_list = filtered_select_posts(post_list)
+    else:
+        post_list = post_list.select_related('category', 'location')
+    post_list = post_list.annotate(
+        comment_count=Count('comments')
+    ).order_by('-pub_date')
     return render(request, 'blog/profile.html', {
         'profile': profile_user,
         'page_obj': paginate(request, post_list)
